@@ -47,20 +47,21 @@ target = bpy.data.objects.new("Target", None); scene.collection.objects.link(tar
 target.location = center
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); scene.collection.objects.link(cam)
 cam.data.lens = 50
-cam.location = center + Vector((13, 13, 8))
+size = max(max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3))
+cam.location = center + Vector((0.55, 0.65, 0.42)).normalized() * size * 1.9   # 依大小自動拉遠
 c = cam.constraints.new('TRACK_TO'); c.target = target
 c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
 scene.camera = cam
 
 sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", 'SUN')); scene.collection.objects.link(sun)
-sun.data.energy = 3.0
+sun.data.energy = 4.5
 sun.rotation_euler = (math.radians(45), 0, math.radians(135))
 w = bpy.data.worlds.new("World"); scene.world = w
 try: w.use_nodes = True
 except Exception: pass
 bg = w.node_tree.nodes.get("Background")
 bg.inputs["Color"].default_value = (0.55, 0.65, 0.8, 1)
-bg.inputs["Strength"].default_value = 0.6
+bg.inputs["Strength"].default_value = 0.25
 
 scene.render.engine = 'CYCLES'
 scene.cycles.samples = 64
