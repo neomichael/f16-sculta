@@ -1,0 +1,15 @@
+# 套件
+node_modules/
+package-lock.json
+
+# 密碼（絕對不可 push）
+.mcp-key
+**/.mcp-key
+
+# 可重新產生的輸出（腳本才是來源）
+parts/
+renders/
+*.blend1
+
+# 紀錄檔
+*.log

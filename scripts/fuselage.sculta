@@ -1,0 +1,4 @@
+# F-16 機身（簡化）
+_body = cyl(0.6, 11, z0=0)
+_nose = cone(0.6, 0.02, 3.8) | on(_body, gap=-0.02)
+fuselage = _body | add(_nose) | rot(-90, 0, 0)

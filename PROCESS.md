@@ -1,0 +1,75 @@
+# F-16 Sculta 實驗：工作流程
+
+目前版本：**v2**（2026-12-18 10:50 台北）
+
+## 原則
+
+1. **先改流程，再動手。** 流程需要變更時，先更新本檔（版本、原因、對策、影響），commit 之後才開始執行。
+2. **每個版本都留紀錄。** 新版本加在「版本紀錄」最上方，舊版本不刪除。
+3. **腳本是唯一來源。** `scripts/*.sculta` 進 git；`parts/`、`renders/` 可由腳本重新產生，不進 git。
+4. **密碼不進 git。** `.mcp-key` 已列在 `.gitignore`，每次 commit 前先看 `git status`。
+
+## 現行流程（v2）
+
+### 分工
+
+| 角色 | 負責 |
+| --- | --- |
+| Claude（聊天） | 撰寫 Sculta-Pipe 腳本、判讀輸出、提出修改 |
+| Michael | 在 MSI 執行指令、Blender 檢視與截圖、git commit / push |
+| Sculta CLI | `eval --strict` 建模與匯出 |
+| Blender | 檢視、組裝、上色、算圖、匯出 STL |
+| Qwen + n8n | 暫停為主力；只做選用測試 |
+
+### 每個零件的步驟
+
+1. Claude 寫 `scripts/<零件>.sculta`。
+2. 執行：
+   `npx sculta-3d eval --strict [--scene] --out parts/<零件>.glb scripts/<零件>.sculta`
+3. 檢查輸出：`WT=ok NM=0 B=0`，bbox 的尺寸與方向正確。
+4. Blender 匯入檢視並截圖。
+5. 需要修改 → 回到步驟 1。
+6. 通過 → commit：
+   `git add scripts/<零件>.sculta && git commit -m "part: <零件> vN" && git push`
+
+### 目錄結構
+
+```
+~/Documents/sculta-lab/            總資料夾（不做 git）
+├── notes/                         個人筆記（原 blender&sculta）
+└── projects/
+    └── f16-sculta/                git repo → GitHub neomichael/f16-sculta（私有）
+        ├── PROCESS.md  README.md  .gitignore
+        ├── docs/reports/          報告
+        ├── scripts/               Sculta-Pipe 腳本（進 git）
+        ├── parts/  renders/       輸出（不進 git）
+        └── node_modules/  .mcp-key（不進 git）
+```
+
+### 座標約定
+
+1 = 1 公尺。機頭朝 +Y，翼展沿 X，Z 朝上。機尾在 y = 0。
+
+## 版本紀錄
+
+### v2 — 2026-12-18 10:50
+
+- **變更：** 建模主力由 Qwen（n8n AI Agent）改為「Claude 寫腳本 + Sculta CLI 執行」。
+- **原因：**
+  - 方塊測試：Qwen 前 4 次 MCP 呼叫失敗（把 `//` 當註解），第 5 次才成功，耗時 1 分 8 秒。
+  - 機身測試：AI Agent 達到 Max iterations（10），6 分 48 秒仍未完成，多次 MCP 錯誤。
+  - 同一份機身腳本用 CLI 執行，約 20 ms 成功（`WT=ok NM=0 B=0`，長 14.78 m，機頭朝 +Y）。
+  - 結論：問題在 Qwen 的工具呼叫與多步驟規劃，不在 Sculta 或語法。
+- **對策：**
+  - Claude 寫腳本，使用者用 CLI 執行，每個零件通過後 git commit。
+  - n8n workflow「F-16 Sculta」保留不刪；之後以 Max Iterations 25、「給完整程式只負責執行」做選用測試。
+  - 流程有任何變更，一律先更新本檔。
+  - 目錄改為 `~/Documents/sculta-lab/projects/f16-sculta`，此資料夾為獨立 git repo（GitHub `f16-sculta`）；`sculta-lab` 只當總資料夾。
+- **影響：**
+  - 不需額外付費（使用現有 Claude 對話，不用 API）。
+  - supergateway 轉接不必常駐，只在測試 Qwen 時啟動。
+
+### v1 — 2026-12-17
+
+- **流程：** n8n 聊天 → Qwen 35b-a3b 寫 Sculta-Pipe → MCP（supergateway）→ Sculta → Blender。
+- **結果：** 管線打通（`cube.stl` 成功），但複雜零件 Qwen 無法穩定完成 → 改為 v2。
