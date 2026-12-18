@@ -88,8 +88,11 @@ df -h /
 
 | 項目 | 安裝位置／名稱 | 大小 |
 | --- | --- | --- |
-| Qwen 大模型 tag | | 約 22 GB |
-| Sculta 套件名稱 | | |
-| 是否裝了 Rust | 是／否 | 約 1–2 GB |
-| Blender 安裝方式與路徑 | | 約 1–2 GB |
-| 專案資料夾 | ~/Documents/sculta-lab/projects/f16-sculta | |
+| Qwen 大模型 tag | qwen3.5:35b-a3b（2026-12-18 已刪除） | 22 GB |
+| Sculta 套件名稱 | sculta-3d 0.4.7，裝在專案內（非全域） | 2 MB |
+| 是否裝了 Rust | 否 | — |
+| Blender 安裝方式與路徑 | snap 5.3.1 classic（2026-12-18 已刪除） | 約 1.3 GB |
+| 專案資料夾 | ~/Documents/sculta-lab/projects/f16-sculta（只留 git 檔案） | 約 2 MB |
+| n8n | Docker `n8n`，volume `n8n_data`（2026-12-18 已刪除，有備份） | 1.82 GB image |
+
+**2026-12-18 已完成完全清理。** 還原步驟見 [RESTORE.md](RESTORE.md)。

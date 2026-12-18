@@ -1,6 +1,6 @@
 # F-16 Sculta 實驗：工作流程
 
-目前版本：**v4.4**（2026-12-18 13:26 台北）
+目前版本：**v5 結案**（2026-12-18 18:05 台北）。還原步驟：[docs/RESTORE.md](docs/RESTORE.md)
 
 ## 原則
 
@@ -60,6 +60,18 @@
 1 = 1 公尺。機頭朝 +Y，翼展沿 X，Z 朝上。機尾在 y = 0。
 
 ## 版本紀錄
+
+### v5 — 結案 — 2026-12-18 18:05
+
+- **變更：** 實驗結束，釋放磁碟空間，只留下紀錄。
+  - 移除：Ollama `qwen3.5:35b-a3b`（22 GB）、Blender 5.3.1 snap、n8n（Docker 容器 `n8n`／`n8n-old`、image、volume `n8n_data`）、supergateway npx 快取、npm 快取、Blender 設定與快取。
+  - 專案資料夾只留 git 追蹤的檔案（`git clean -fdX`）；`.mcp-key` 作廢並刪除。
+  - 每週空間檢查的排程提醒刪除。
+- **保留：** Ollama 服務、`qwen3.5:9b`、`qwen3-embedding:8b`（self-exam 在用）。
+- **封存：**
+  - `~/Documents/archive/f16-sculta-archive-20261218.zip`：筆記、參考圖、parts、渲染圖、`.blend`、package-lock、log
+  - `~/Documents/archive/n8n-final-20261218/`：4 個 workflow、7 個加密憑證、完整 volume 含加密金鑰
+- **還原：** 見 [docs/RESTORE.md](docs/RESTORE.md)。
 
 ### v4.4 — 2026-12-18 13:26
 

@@ -15,3 +15,4 @@ renders/
 *.log
 qwen/
 parts_v4/
+palette_log.jsonl
