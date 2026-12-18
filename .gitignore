@@ -14,3 +14,4 @@ renders/
 # 紀錄檔
 *.log
 qwen/
+parts_v4/
