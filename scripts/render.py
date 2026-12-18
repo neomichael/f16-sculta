@@ -1,11 +1,14 @@
-# 用法：blender -b --python scripts/render.py
-# 匯入 parts/*.glb → 上色 → 相機與燈光 → Cycles 渲染 → renders/f16_render.png + f16.blend
-import bpy, glob, os, math
+# 用法：blender -b --python scripts/render.py               → 渲染 parts/
+#       blender -b --python scripts/render.py -- parts_v4    → 渲染指定資料夾
+# 匯入 *.glb → 平滑著色 → 上色 → 相機與燈光 → Cycles(GPU) → renders/<資料夾>_render.png + .blend
+import bpy, glob, os, sys, math
 from mathutils import Vector
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.abspath(os.path.join(here, ".."))
-parts, out = os.path.join(root, "parts"), os.path.join(root, "renders")
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+src = args[0] if args else "parts"
+parts, out = os.path.join(root, src), os.path.join(root, "renders")
 os.makedirs(out, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -24,7 +27,7 @@ def make_mat(name, rgb, metal, rough):
     return m
 
 gray  = make_mat("F16_Gray", (0.42, 0.45, 0.48), 0.2, 0.45)
-glass = make_mat("Canopy",   (0.03, 0.04, 0.06), 0.5, 0.05)
+glass = make_mat("Canopy",   (0.05, 0.045, 0.03), 0.6, 0.05)
 metal = make_mat("Nozzle",   (0.12, 0.12, 0.12), 0.9, 0.35)
 
 meshes = [o for o in scene.objects if o.type == 'MESH']
@@ -32,16 +35,19 @@ for o in meshes:
     n = o.name.lower()
     m = glass if "canopy" in n else metal if "nozzle" in n else gray
     o.data.materials.clear(); o.data.materials.append(m)
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True); bpy.context.view_layer.objects.active = o
+    try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+    except Exception: bpy.ops.object.shade_smooth()
     print("material", o.name, "->", m.name)
 
 pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
 center = sum(pts, Vector()) / len(pts)
-
 target = bpy.data.objects.new("Target", None); scene.collection.objects.link(target)
 target.location = center
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); scene.collection.objects.link(cam)
 cam.data.lens = 50
-cam.location = center + Vector((13, 13, 8))   # 右前上方 3/4 視角，機頭朝向相機
+cam.location = center + Vector((13, 13, 8))
 c = cam.constraints.new('TRACK_TO'); c.target = target
 c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
 scene.camera = cam
@@ -49,7 +55,6 @@ scene.camera = cam
 sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", 'SUN')); scene.collection.objects.link(sun)
 sun.data.energy = 3.0
 sun.rotation_euler = (math.radians(45), 0, math.radians(135))
-
 w = bpy.data.worlds.new("World"); scene.world = w
 try: w.use_nodes = True
 except Exception: pass
@@ -72,7 +77,8 @@ except Exception as e:
     print("CPU render:", e)
 
 scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
-scene.render.filepath = os.path.join(out, "f16_render.png")
+name = os.path.basename(os.path.normpath(src))
+scene.render.filepath = os.path.join(out, f"f16_{name}_render.png")
 bpy.ops.render.render(write_still=True)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "f16.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, f"f16_{name}.blend"))
 print("DONE", scene.render.filepath)
