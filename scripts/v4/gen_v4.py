@@ -138,7 +138,8 @@ def stab(sign):
     for x, le, te, t in [(0.9, 3.186, 0.486, 0.12), (2.92, 1.487, 0.486, 0.04)]:
         secs.append((x, [(round(a, 4), round(y, 4)) for a, y in lens(le, te, t)]))
     body = "loft([\n" + ",\n".join("  (%.3f, [%s])" % (z, ", ".join("(%.4f, %.4f)" % p for p in s)) for z, s in secs) + "\n])"
-    return body + (" | rot(0, 90, 0)" if sign > 0 else " | rot(0, -90, 0)") + " | move(0, 0, 0.05)"
+    # v4.1：下反角 10 度（翼尖朝下），翼根因繞原點旋轉下降約 0.16 m，所以 z 補回 0.21
+    return body + (" | rot(0, 90, 0) | rot(0, 10, 0)" if sign > 0 else " | rot(0, -90, 0) | rot(0, -10, 0)") + " | move(0, 0, 0.21)"
 f += ["stab_r = " + stab(1), "stab_l = " + stab(-1)]
 open(os.path.join(OUT, "tail.sculta"), "w").write("\n".join(f) + "\n")
 

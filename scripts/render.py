@@ -26,14 +26,18 @@ def make_mat(name, rgb, metal, rough):
     b.inputs["Roughness"].default_value = rough
     return m
 
-gray  = make_mat("F16_Gray", (0.42, 0.45, 0.48), 0.2, 0.45)
-glass = make_mat("Canopy",   (0.05, 0.045, 0.03), 0.6, 0.05)
-metal = make_mat("Nozzle",   (0.12, 0.12, 0.12), 0.9, 0.35)
+gray   = make_mat("F16_Gray", (0.42, 0.45, 0.48), 0.2, 0.45)   # 機身、油箱、掛架
+glass  = make_mat("Canopy",   (0.22, 0.17, 0.06), 0.7, 0.05)   # 座艙罩：帶金色鍍膜
+metal  = make_mat("Nozzle",   (0.12, 0.12, 0.12), 0.9, 0.35)   # 尾噴口
+olive  = make_mat("Bomb",     (0.20, 0.22, 0.10), 0.1, 0.55)   # GBU-12 彈體
+yellow = make_mat("Band",     (0.85, 0.65, 0.05), 0.0, 0.5)    # 炸彈黃色環帶
+white  = make_mat("Missile",  (0.80, 0.81, 0.80), 0.1, 0.4)    # 飛彈
 
 meshes = [o for o in scene.objects if o.type == 'MESH']
 for o in meshes:
     n = o.name.lower()
-    m = glass if "canopy" in n else metal if "nozzle" in n else gray
+    m = (glass if "canopy" in n else metal if "nozzle" in n else yellow if "band" in n
+         else olive if "gbu" in n else white if "aim" in n else gray)
     o.data.materials.clear(); o.data.materials.append(m)
     bpy.ops.object.select_all(action='DESELECT')
     o.select_set(True); bpy.context.view_layer.objects.active = o
