@@ -1,0 +1,78 @@
+# 用法：blender -b --python scripts/render.py
+# 匯入 parts/*.glb → 上色 → 相機與燈光 → Cycles 渲染 → renders/f16_render.png + f16.blend
+import bpy, glob, os, math
+from mathutils import Vector
+
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.abspath(os.path.join(here, ".."))
+parts, out = os.path.join(root, "parts"), os.path.join(root, "renders")
+os.makedirs(out, exist_ok=True)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+for f in sorted(glob.glob(os.path.join(parts, "*.glb"))):
+    bpy.ops.import_scene.gltf(filepath=f)
+
+def make_mat(name, rgb, metal, rough):
+    m = bpy.data.materials.new(name)
+    try: m.use_nodes = True
+    except Exception: pass
+    b = m.node_tree.nodes.get("Principled BSDF")
+    b.inputs["Base Color"].default_value = (*rgb, 1)
+    b.inputs["Metallic"].default_value = metal
+    b.inputs["Roughness"].default_value = rough
+    return m
+
+gray  = make_mat("F16_Gray", (0.42, 0.45, 0.48), 0.2, 0.45)
+glass = make_mat("Canopy",   (0.03, 0.04, 0.06), 0.5, 0.05)
+metal = make_mat("Nozzle",   (0.12, 0.12, 0.12), 0.9, 0.35)
+
+meshes = [o for o in scene.objects if o.type == 'MESH']
+for o in meshes:
+    n = o.name.lower()
+    m = glass if "canopy" in n else metal if "nozzle" in n else gray
+    o.data.materials.clear(); o.data.materials.append(m)
+    print("material", o.name, "->", m.name)
+
+pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+center = sum(pts, Vector()) / len(pts)
+
+target = bpy.data.objects.new("Target", None); scene.collection.objects.link(target)
+target.location = center
+cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); scene.collection.objects.link(cam)
+cam.data.lens = 50
+cam.location = center + Vector((13, 13, 8))   # 右前上方 3/4 視角，機頭朝向相機
+c = cam.constraints.new('TRACK_TO'); c.target = target
+c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
+scene.camera = cam
+
+sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", 'SUN')); scene.collection.objects.link(sun)
+sun.data.energy = 3.0
+sun.rotation_euler = (math.radians(45), 0, math.radians(135))
+
+w = bpy.data.worlds.new("World"); scene.world = w
+try: w.use_nodes = True
+except Exception: pass
+bg = w.node_tree.nodes.get("Background")
+bg.inputs["Color"].default_value = (0.55, 0.65, 0.8, 1)
+bg.inputs["Strength"].default_value = 0.6
+
+scene.render.engine = 'CYCLES'
+scene.cycles.samples = 64
+try:
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for t in ("OPTIX", "CUDA"):
+        try:
+            prefs.compute_device_type = t; prefs.get_devices()
+            if any(d.type == t for d in prefs.devices):
+                for d in prefs.devices: d.use = (d.type == t)
+                scene.cycles.device = 'GPU'; print("GPU render:", t); break
+        except Exception: pass
+except Exception as e:
+    print("CPU render:", e)
+
+scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+scene.render.filepath = os.path.join(out, "f16_render.png")
+bpy.ops.render.render(write_still=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "f16.blend"))
+print("DONE", scene.render.filepath)
