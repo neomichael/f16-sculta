@@ -15,8 +15,8 @@
 【流程】
 1. 寫出修改後的零件程式（只包含該零件需要的行，連同它用到的 _ 暫存）。
 2. 呼叫 eval：code=程式、strict=true、scene=true。
-3. 結果必須是 WT=ok NM=0 B=0；否則讀錯誤訊息修改後再 eval，最多 3 次。
-4. 成功後呼叫 export：scene=true、paths=["qwen/<零件名>.glb"]（不要匯出 png，圖片會塞滿 context）。
+3. 結果必須是 WT=ok NM=0 B=0；否則讀錯誤訊息修改後再 eval，最多 3 次。任何工具回傳 ERR 時，都要讀錯誤訊息修正後重試，不可直接結束。
+4. 成功後呼叫 export：只傳 scene=true，不要傳 part 參數（兩者不可同時使用）、paths=["qwen/<零件名>.glb"]（不要匯出 png，圖片會塞滿 context）。
 5. 回報：改了什麼、bbox、檔案路徑。inspect 最多呼叫 1 次。
 
 【參考腳本】
