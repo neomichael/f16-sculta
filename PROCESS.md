@@ -1,6 +1,6 @@
 # F-16 Sculta 實驗：工作流程
 
-目前版本：**v3（試行）**（2026-12-18 11:40 台北）
+目前版本：**v3**（2026-12-18 12:05 台北）
 
 ## 原則
 
@@ -9,19 +9,19 @@
 3. **腳本是唯一來源。** `scripts/*.sculta` 進 git；`parts/`、`renders/` 可由腳本重新產生，不進 git。
 4. **密碼不進 git。** `.mcp-key` 已列在 `.gitignore`，每次 commit 前先看 `git status`。
 
-## 現行流程（v2）
+## 現行流程（v3）
 
 ### 分工
 
 | 角色 | 負責 |
 | --- | --- |
-| Claude（聊天） | 撰寫 Sculta-Pipe 腳本、判讀輸出、提出修改 |
-| Michael | 在 MSI 執行指令、Blender 檢視與截圖、git commit / push |
+| Claude（聊天） | 新零件的第一版腳本、更新 Qwen 提示詞、判讀結果 |
+| Michael | 提出修改要求、執行指令、Blender 檢視、git commit / push |
 | Sculta CLI | `eval --strict` 建模與匯出 |
 | Blender | 檢視、組裝、上色、算圖、匯出 STL |
-| Qwen + n8n | 暫停為主力；只做選用測試 |
+| Qwen + n8n | 依修改要求改參考腳本並執行，輸出到 `qwen/` |
 
-### 每個零件的步驟
+### 新零件的步驟（Claude 寫第一版）
 
 1. Claude 寫 `scripts/<零件>.sculta`。
 2. 執行：
@@ -31,6 +31,15 @@
 5. 需要修改 → 回到步驟 1。
 6. 通過 → commit：
    `git add scripts/<零件>.sculta && git commit -m "part: <零件> vN" && git push`
+
+### 修改既有零件的步驟（Qwen）
+
+1. 在 n8n 聊天提出修改要求（一次一個零件，寫清楚數字）。
+2. Qwen 改程式 → eval → export `qwen/<零件>.glb`。
+3. 驗證：`blender -b --python scripts/bbox.py -- parts/<零件>.glb qwen/<零件>.glb`
+4. Blender 檢視。
+5. 通過 → 把 Qwen 回報的程式寫進 `scripts/<零件>.sculta`，用 CLI 重新產生 `parts/`，**同步更新** `prompts/qwen-system.md` 的參考腳本，然後 commit。
+6. 同一個零件連續 2 次失敗 → 由 Claude 接手。
 
 ### 目錄結構
 
@@ -51,6 +60,13 @@
 1 = 1 公尺。機頭朝 +Y，翼展沿 X，Z 朝上。機尾在 y = 0。
 
 ## 版本紀錄
+
+### v3 正式 — 2026-12-18 12:05
+
+- **變更：** v3 由試行改為正式採用。
+- **原因：** 試行測試 2 個都通過——修改 canopy（尺寸完全正確）、修改主翼翼展（左右對稱，完整跑完）。
+- **對策：** 新增「修改既有零件的步驟」；採用 Qwen 的修改時，要同步更新 `prompts/qwen-system.md` 的參考腳本。
+- **限制：** Qwen 看不到照片，無法自己判斷像不像 F-16；修改要求由使用者提出。
 
 ### v3（試行）— 2026-12-18 11:40
 
